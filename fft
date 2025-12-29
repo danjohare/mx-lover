@@ -1,0 +1,57 @@
+# -*- coding: utf-8 -*-
+"""
+Created on Tue Aug 12 22:00:36 2025
+
+@author: danjo
+"""
+
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy import signal
+
+# Parameters
+Fs = 60      # Sampling rate (Hz)
+T = 1         # Duration (s)
+N = int(Fs * T)  # Number of samples
+t = np.linspace(0, T, N, endpoint=False)
+
+# Square wave
+f_square = 1000  # Hz
+square_wave = signal.square(2 * np.pi * f_square * t)
+
+# FFT
+fft_result = np.fft.fft(square_wave)
+fft_freqs = np.fft.fftfreq(N, 1 / Fs)
+
+# Keep only positive frequencies
+mask = fft_freqs >= 0
+fft_freqs = fft_freqs[mask]
+fft_mag = np.abs(fft_result[mask]) / N * 2  # Normalize for single-sided
+
+# Plot
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 6))
+
+# Time-domain plot
+ax1.plot(t, square_wave)
+ax1.set_title(f"Square Wave - {f_square} Hz")
+ax1.set_xlabel("Time [s]")
+ax1.set_ylabel("Amplitude")
+ax1.grid(True)
+
+# Frequency-domain plot
+ax2.plot(fft_freqs, fft_mag, color='red', marker='o')
+ax2.set_title("Single-Sided FFT Spectrum")
+ax2.set_xlabel("Frequency [Hz]")
+ax2.set_ylabel("Amplitude")
+ax2.set_xlim(0, Fs / 2)  # Up to Nyquist
+ax2.set_ylim(0, max(fft_mag) * 1.1)
+ax2.grid(True)
+
+# Label peaks above a threshold
+threshold = 0.05  # Adjust if needed
+for f, m in zip(fft_freqs, fft_mag):
+    if m > threshold:
+        ax2.text(f, m, f"{int(f)} Hz", ha='center', va='bottom', fontsize=8, rotation=45)
+
+plt.tight_layout()
+plt.show()
